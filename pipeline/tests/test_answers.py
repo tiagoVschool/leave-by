@@ -116,9 +116,13 @@ def test_ride_median_by_hour(tmp_path):
 
 
 def test_station_activity_last_seen(tmp_path):
+    def many(d, stops, n=25):  # n trains on one day
+        return [r for k in range(n) for r in trip("Green-E", f"{d}-{k}", d, [(s, hm(480 + k * 5 + i)) for i, s in enumerate(stops)])]
     days = {
-        "2026-09-01": trip("Green-E", "e1", "2026-09-01", [("place-nuniv", "08:00"), ("place-symcl", "08:02")]),
-        "2026-12-10": trip("Green-E", "e2", "2026-12-10", [("place-nuniv", "08:00"), ("place-prmnl", "08:04")]),
+        "2026-09-01": many("2026-09-01", ["place-nuniv", "place-symcl"]),
+        # December: Symphony has only one stray record, far below a served station's ~230 a day.
+        "2026-12-10": many("2026-12-10", ["place-nuniv", "place-prmnl"])
+                      + trip("Green-E", "stray", "2026-12-10", [("place-symcl", "09:00")]),
     }
     con = build(tmp_path, days)
     compute_station_activity(con)

@@ -29,6 +29,11 @@ WEEKEND_WINDOW_DAYS = 180
 # one trip ID all day). The longest real ride on these lines is about an hour.
 MAX_RIDE_S = 2 * 3600
 
+# A station counts as served on a day only if at least this many trains
+# stopped there (real stations see 200+ a day; a closed one can still show a
+# stray record or two).
+ACTIVE_MIN_STOPS_PER_DAY = 20
+
 # At end-of-line stations, trains sit at the platform before leaving.
 # Boarding time there = departure (next stop's move time) minus this.
 TERMINAL_BOARD_OFFSET_S = 60

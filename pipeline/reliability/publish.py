@@ -51,9 +51,12 @@ def _previous_month_start(d: date) -> date:
 
 
 def _copy(cur: psycopg.Cursor, table: str, columns: list[str], rows) -> None:
-    with cur.copy(f"COPY {table} ({', '.join(columns)}) FROM STDIN") as cp:
-        for row in rows:
-            cp.write_row(row)
+    """Bulk insert. psycopg sends executemany() batches in pipeline mode, so this is
+    fast over the network, and (unlike COPY) it also works on local Postgres emulators."""
+    if not rows:
+        return
+    placeholders = ", ".join(["%s"] * len(columns))
+    cur.executemany(f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({placeholders})", rows)
 
 
 def publish(con: duckdb.DuckDBPyConnection, dsn: str, run: RunInfo,

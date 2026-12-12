@@ -26,7 +26,7 @@ from datetime import date, timedelta
 
 import duckdb
 
-from .config import (GRID_LEN, GRID_START_MIN, MAX_RIDE_S, NOT_RUNNING_GAP_S, PERCENTILE, RIDE_HOURS,
+from .config import (ACTIVE_MIN_STOPS_PER_DAY, GRID_LEN, GRID_START_MIN, MAX_RIDE_S, NOT_RUNNING_GAP_S, PERCENTILE, RIDE_HOURS,
                      WEEKDAY_WINDOW_DAYS, WEEKEND_WINDOW_DAYS)
 from .stations import LINE_ROUTES, STATIONS, stations_for
 
@@ -154,16 +154,21 @@ def compute_answers(con: duckdb.DuckDBPyConnection, end: date) -> None:
 
 
 def compute_station_activity(con: duckdb.DuckDBPyConnection) -> None:
-    """`station_activity(line, station_id, last_seen)`: the last day any train stopped there.
+    """`station_activity(line, station_id, last_seen)`: the last day trains really served it
+    (at least ACTIVE_MIN_STOPS_PER_DAY stops that day; stray records don't count).
 
     Lets the site say "No trains have stopped at Symphony recently" instead of
     a misleading "not enough data".
     """
     con.execute("CREATE OR REPLACE TEMP TABLE all_stations (line VARCHAR, station_id VARCHAR)")
     con.executemany("INSERT INTO all_stations VALUES (?, ?)", [(s.line, s.station_id) for s in STATIONS])
-    con.execute("""
+    con.execute(f"""
         CREATE OR REPLACE TABLE station_activity AS
+        WITH served AS (
+            SELECT line, station_id, service_date FROM stops
+            GROUP BY ALL HAVING count(*) >= {ACTIVE_MIN_STOPS_PER_DAY}
+        )
         SELECT a.line, a.station_id, max(s.service_date) AS last_seen
-        FROM all_stations a LEFT JOIN stops s USING (line, station_id)
+        FROM all_stations a LEFT JOIN served s USING (line, station_id)
         GROUP BY ALL
     """)
