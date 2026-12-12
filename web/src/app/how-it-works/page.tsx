@@ -45,8 +45,9 @@ export default function HowItWorks() {
       </Section>
 
       <Section title="Every night">
-        A scheduled job downloads the newest daily file, recomputes every answer for about 1,000 station pairs,
-        minute by minute, and swaps them into the database in a single step.
+        A scheduled job downloads the last 180 days of MBTA files (about 300 MB, roughly 7 million records),
+        recomputes every answer for about 1,000 station pairs minute by minute, updates this month&apos;s trend,
+        and swaps it all into the database in a single step.
       </Section>
 
       <Suspense fallback={<p className="text-neutral-500">Loading numbers…</p>}>

@@ -7,7 +7,7 @@ import type { NextRequest } from "next/server";
 import { getAnswerRow, getStations, type Line } from "@/lib/db";
 import { type DayType, dayTypeFor, formatEpochClock, nowServiceMinute, parseArriveBy, serviceDayEpoch } from "@/lib/grid";
 import {
-  compareRide, countdownLabel, isLiveCovered, LINE_ROUTES, pairTrips, pickTrains, relevantAlerts, type TripPrediction,
+  compareRide, countdownLabel, isLiveCovered, pairTrips, pickTrains, relevantAlerts, routesForTrip, type TripPrediction,
 } from "@/lib/live";
 import { fetchAlerts, fetchPredictions } from "@/lib/mbta";
 
@@ -39,8 +39,8 @@ export async function GET(req: NextRequest) {
       return json({ mode: "planning", alerts: [], checkedLive: false, nextTrains: [] });
     }
     const between = stations.slice(Math.min(iFrom, iTo), Math.max(iFrom, iTo) + 1).map((s) => s.stationId);
-    const routes = LINE_ROUTES[line];
-    const alerts = relevantAlerts(await fetchAlerts(routes), line, between)
+    const routes = routesForTrip(line, from, to);
+    const alerts = relevantAlerts(await fetchAlerts(routes), routes, between)
       .map(({ id, header, effect }) => ({ id, header, effect }));
 
     const arriveByS = serviceDayEpoch(now, byMin);

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { answerAt, checkPair, type AnswerRow } from "./answer";
+import { answerAt, checkPair, dataAsOf, type AnswerRow } from "./answer";
 
 const I_8AM = 480 - 240;
 
@@ -42,4 +42,18 @@ describe("checkPair", () => {
   test("unknown station", () => expect(checkPair(fh, undefined, today)?.status).toBe("no_such_pair"));
   test("two open stations are fine", () =>
     expect(checkPair(fh, { ...sym, stationId: "place-rugg", lastSeen: new Date("2026-12-10") }, today)).toBeNull());
+});
+
+describe("dataAsOf", () => {
+  test("is the newest day any station was served", () =>
+    expect(dataAsOf([{ lastSeen: new Date("2026-12-01") }, { lastSeen: null }, { lastSeen: new Date("2026-12-11") }]))
+      .toEqual(new Date("2026-12-11")));
+  test("no data at all", () => expect(dataAsOf([{ lastSeen: null }])).toBeNull());
+  test("if the nightly job stops, open stations don't start looking closed", () => {
+    // Data stopped updating on Feb 14; it's now April. Measured against the data, Ruggles is still open.
+    const fh = { stationId: "place-forhl", name: "Forest Hills", lastSeen: new Date("2027-02-14") };
+    const rugg = { stationId: "place-rugg", name: "Ruggles", lastSeen: new Date("2027-02-14") };
+    const asOf = dataAsOf([fh, rugg])!;
+    expect(checkPair(fh, rugg, asOf)).toBeNull();
+  });
 });

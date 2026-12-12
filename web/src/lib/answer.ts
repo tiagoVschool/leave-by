@@ -48,3 +48,14 @@ export function checkPair(from: StationInfo | undefined, to: StationInfo | undef
   }
   return null;
 }
+
+/**
+ * The newest day any station was served: "recently closed" is measured against
+ * this, not the wall clock. If the nightly job ever stops, open stations then
+ * stay open instead of all looking closed two weeks later.
+ */
+export function dataAsOf(stations: { lastSeen: Date | null }[]): Date | null {
+  let newest: Date | null = null;
+  for (const s of stations) if (s.lastSeen && (!newest || s.lastSeen > newest)) newest = s.lastSeen;
+  return newest;
+}

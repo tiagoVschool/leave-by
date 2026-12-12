@@ -93,9 +93,19 @@ const EFFECT_RANK: Record<string, number> = { SUSPENSION: 0, SHUTTLE: 1, STATION
 // MBTA severity 1-2 is informational (stair renovations, notices): not about whether you'll make it.
 const MIN_SEVERITY = 3;
 
-/** Service alerts that affect this trip (its stations, or the whole route), most disruptive first. */
-export function relevantAlerts(alerts: Alert[], line: "orange" | "green", stationIds: string[]): Alert[] {
-  const routes = new Set(LINE_ROUTES[line]);
+// Green Line stations served by more than one branch (design doc 6.2).
+const GREEN_SHARED = new Set(["place-coecl", "place-armnl", "place-boyls", "place-pktrm", "place-gover",
+  "place-haecl", "place-north", "place-spmnl", "place-lech"]);
+
+/** The routes whose trains (and route-wide alerts) matter for this trip. */
+export function routesForTrip(line: "orange" | "green", fromId: string, toId: string): string[] {
+  if (line === "orange") return LINE_ROUTES.orange;
+  return GREEN_SHARED.has(fromId) && GREEN_SHARED.has(toId) ? LINE_ROUTES.green : ["Green-E"];
+}
+
+/** Service alerts that affect this trip (its stations, or a whole route it uses), most disruptive first. */
+export function relevantAlerts(alerts: Alert[], tripRoutes: string[], stationIds: string[]): Alert[] {
+  const routes = new Set(tripRoutes);
   const stops = new Set(stationIds);
   const hits = alerts.filter((a) => a.severity >= MIN_SEVERITY &&
     a.informed.some((e) => (e.stop ? stops.has(e.stop) : e.route !== undefined && routes.has(e.route))));

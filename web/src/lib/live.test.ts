@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
-  type Alert, compareRide, countdownLabel, isLiveCovered, pairTrips, pickTrains, type Prediction, relevantAlerts,
+  type Alert, compareRide, countdownLabel, isLiveCovered, pairTrips, pickTrains, type Prediction, relevantAlerts, routesForTrip,
   type TripPrediction,
 } from "./live";
 
@@ -86,7 +86,7 @@ describe("relevantAlerts", () => {
       alert("susp", "SUSPENSION", 3, [{ route: "Orange", stop: "place-rugg" }]),
       alert("other line", "SUSPENSION", 9, [{ route: "Red" }]),
     ];
-    expect(relevantAlerts(alerts, "orange", ["place-forhl", "place-grnst", "place-rugg"]).map((a) => a.id))
+    expect(relevantAlerts(alerts, ["Orange"], ["place-forhl", "place-grnst", "place-rugg"]).map((a) => a.id))
       .toEqual(["susp", "delay"]);
   });
   test("informational alerts (severity under 3, e.g. stair renovations) are left out", () => {
@@ -94,6 +94,20 @@ describe("relevantAlerts", () => {
       alert("stairs", "STATION_ISSUE", 1, [{ route: "Orange", stop: "place-rugg" }]),
       alert("delay", "DELAY", 6, [{ route: "Orange" }]),
     ];
-    expect(relevantAlerts(alerts, "orange", ["place-rugg"]).map((a) => a.id)).toEqual(["delay"]);
+    expect(relevantAlerts(alerts, ["Orange"], ["place-rugg"]).map((a) => a.id)).toEqual(["delay"]);
+  });
+});
+
+describe("routesForTrip", () => {
+  test("Orange Line", () => expect(routesForTrip("orange", "place-forhl", "place-rugg")).toEqual(["Orange"]));
+  test("a trip touching an E-only station: only E trains (and E alerts) matter", () =>
+    expect(routesForTrip("green", "place-nuniv", "place-pktrm")).toEqual(["Green-E"]));
+  test("both stations on the shared stretch: any Green branch", () =>
+    expect(routesForTrip("green", "place-coecl", "place-pktrm")).toEqual(["Green-B", "Green-C", "Green-D", "Green-E"]));
+  test("a D-branch shuttle doesn't show on an E-only trip", () => {
+    const shuttle: Alert = { id: "d", header: "D shuttle", effect: "SHUTTLE", severity: 7, informed: [{ route: "Green-D" }] };
+    const eDelay: Alert = { id: "e", header: "E delay", effect: "DELAY", severity: 5, informed: [{ route: "Green-E" }] };
+    expect(relevantAlerts([shuttle, eDelay], routesForTrip("green", "place-nuniv", "place-lngmd"), ["place-nuniv", "place-mfa", "place-lngmd"])
+      .map((a) => a.id)).toEqual(["e"]);
   });
 });

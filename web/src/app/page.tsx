@@ -6,7 +6,7 @@ import { Footer } from "@/components/Footer";
 import { LiveSection } from "@/components/LiveSection";
 import { TrendChart } from "@/components/TrendChart";
 import { TripForm } from "@/components/TripForm";
-import { type Answer, answerAt, checkPair } from "@/lib/answer";
+import { type Answer, answerAt, checkPair, dataAsOf } from "@/lib/answer";
 import { getAnswerRow, getStations, getTrend, type Line, type TrendPoint } from "@/lib/db";
 import { DAY_TYPES, type DayType, dayTypeFor, formatClock, parseArriveBy } from "@/lib/grid";
 
@@ -61,7 +61,17 @@ async function Trip({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const to = stations.find((s) => s.stationId === toId);
   let answer: Answer;
   if (byMin === null) answer = { status: "out_of_range" };
-  else answer = checkPair(from, to, now) ?? answerAt(await getAnswerRow(line, fromId, toId, day), byMin);
+  else {
+    const closed = checkPair(from, to, dataAsOf(stations) ?? now);
+    if (closed) answer = closed;
+    else {
+      try {
+        answer = answerAt(await getAnswerRow(line, fromId, toId, day), byMin);
+      } catch {
+        return <p>Couldn&apos;t load data right now. Please try again in a minute.</p>;
+      }
+    }
+  }
 
   const trend: TrendPoint[] =
     from && to && from.stationId !== to.stationId ? await getTrend(line, fromId, toId).catch(() => []) : [];
