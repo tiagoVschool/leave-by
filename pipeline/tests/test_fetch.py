@@ -50,3 +50,22 @@ def test_download_writes_new_file(tmp_path, monkeypatch):
     assert download([a], tmp_path) == [tmp_path / "2026-12-09.parquet"]
     assert (tmp_path / "2026-12-09.parquet").read_bytes() == b"xyz"
     assert not (tmp_path / "2026-12-09.parquet.part").exists()
+
+
+def test_select_days_skips_stub_files():
+    # A ~3 KB file is a day LAMP hasn't finished writing: using it would count as "no trains ran".
+    text = SAMPLE.replace("1756526,2026-12-11 08:36:30", "3286,2026-12-11 08:36:30")
+    got = select_days(parse_index(text), date(2026, 12, 9), date(2026, 12, 10), today=date(2026, 12, 12))
+    assert [f.service_date for f in got] == [date(2026, 12, 9)]
+
+
+def test_download_survives_incomplete_read(tmp_path, monkeypatch):
+    import http.client
+    a = DayFile(date(2026, 12, 9), "https://performancedata.mbta.com/a.parquet", 3)
+
+    def cut_off(url):
+        raise http.client.IncompleteRead(b"par")
+
+    monkeypatch.setattr(fetch, "_get", cut_off)
+    monkeypatch.setattr(fetch, "_RETRY_SLEEP_S", 0)
+    assert download([a], tmp_path) == []  # skipped, not a crash

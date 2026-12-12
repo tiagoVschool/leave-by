@@ -48,6 +48,13 @@ RIDE_HOURS = range(4, 27)
 # a timestamp after gap filling.
 HEAVY_GAP_RATE = 0.20
 
+# A daily file smaller than this is a stub LAMP hasn't finished writing
+# (real days are 0.8-1.8 MB); using it would look like "no trains ran".
+MIN_FILE_BYTES = 100_000
+
+# The quality gate wants at least this share of the window's daily files.
+MIN_FILE_SHARE = 0.95
+
 LAMP_INDEX_URL = "https://performancedata.mbta.com/lamp/subway-on-time-performance-v1/index.csv"
 FIRST_SERVICE_DATE = date(2019, 9, 16)
 

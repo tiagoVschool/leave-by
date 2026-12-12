@@ -7,6 +7,7 @@ logged) rather than failing the whole run: one missing day barely changes
 percentiles computed over months.
 """
 import csv
+import http.client
 import io
 import logging
 import time
@@ -17,7 +18,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from .config import LAMP_INDEX_URL
+from .config import LAMP_INDEX_URL, MIN_FILE_BYTES
 
 log = logging.getLogger(__name__)
 
@@ -58,9 +59,10 @@ def select_days(files: list[DayFile], start: date, end: date, today: date) -> li
     """Files with start <= date <= end, sorted by date.
 
     Today's file (and anything later) is still being written, a ~3 KB stub,
-    so it is always left out.
+    so it is always left out, as is any other stub under MIN_FILE_BYTES.
     """
-    picked = [f for f in files if start <= f.service_date <= end and f.service_date < today]
+    picked = [f for f in files
+              if start <= f.service_date <= end and f.service_date < today and f.size_bytes >= MIN_FILE_BYTES]
     return sorted(picked, key=lambda f: f.service_date)
 
 
@@ -88,7 +90,7 @@ def _download_one(f: DayFile, cache_dir: Path) -> Path | None:
             part.write_bytes(data)
             part.replace(path)  # rename only once the whole file is on disk
             return path
-        except OSError as e:
+        except (OSError, http.client.HTTPException) as e:  # network errors, cut-off downloads
             log.warning("download %s failed (attempt %d/%d): %s", f.url, attempt, _RETRIES, e)
             if attempt < _RETRIES:
                 time.sleep(_RETRY_SLEEP_S)

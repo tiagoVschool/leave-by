@@ -60,3 +60,9 @@ def test_forest_hills_ruggles_thin():
 def test_no_rows_kept():
     stats = LoadStats(180, 1, 1, 0, {"orange": 0.0, "green": 0.0})
     assert check_outputs(make_answers(), stats) == ["no rows kept from the input files"]
+
+
+def test_too_few_files_read():
+    stats = LoadStats(150, 1, 1, 1, {"orange": 0.0, "green": 0.0})
+    assert check_outputs(make_answers(), stats, expected_files=180) == [
+        "only 150 of 180 daily files were read (need 95%)"]

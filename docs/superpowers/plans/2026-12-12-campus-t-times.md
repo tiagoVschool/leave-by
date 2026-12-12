@@ -353,7 +353,7 @@ def test_percentiles_over_days(tmp_path):
     - `stats.rows_kept == 0`.
   - `@dataclass class RunInfo: kind: str; started_at: datetime; window_start: date; window_end: date; stats: LoadStats`
   - `publish(con, dsn: str, run: RunInfo, trend_mode: Literal["replace", "merge_recent"]) -> None`. It creates `stations_new`, `answers_new`, `trend_new` and fills them with `COPY`. `stations` takes `last_seen` from `station_activity`. With `merge_recent`, it first copies live `trend` rows older than the previous month, then adds the computed rows for the previous and current month. In **one transaction** it drops the live tables and renames the `_new` ones, creating tables on first run. Finally it inserts a `pipeline_runs` row with status `ok`.
-  - CLI `python -m reliability nightly [--end YYYY-MM-DD] [--cache-dir pipeline/.cache] [--dry-run]`:
+  - CLI `python -m reliability nightly [--end YYYY-MM-DD] [--cache-dir DIR] [--dry-run]` (default cache: `pipeline/.cache`, resolved from the package, so it is the same wherever the command runs):
     - Window: the last `WEEKEND_WINDOW_DAYS` complete days.
     - Then: load → answers → station activity → trend for the window's last two months → gate → publish(`merge_recent`).
     - The DSN comes from env `DATABASE_URL` (via `python-dotenv` reading `pipeline/.env`).
@@ -457,7 +457,7 @@ expect(checkPair(fh, { ...sym, stationId: "place-rugg", lastSeen: new Date("2026
   - Forest Hills → Ruggles, 8:00 weekday shows a plausible answer.
   - A Symphony trip shows the closed message.
   - From = To shows the friendly message.
-  - "00:45" gives not running or out of range, never a number.
+  - "00:45" gives that service day's late-night answer (or not running), never a wrong-day number.
 - [ ] **Step 7: Commit** `git add -A && git commit -m "web: planning answer"` (and enable the web job in `ci.yml`).
 
 ---

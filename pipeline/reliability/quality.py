@@ -5,7 +5,7 @@ slightly stale answers than wrong ones.
 """
 import duckdb
 
-from .config import GRID_START_MIN, MIN_DAYS
+from .config import GRID_START_MIN, MIN_DAYS, MIN_FILE_SHARE
 from .load import LoadStats
 from .stations import STATIONS
 
@@ -21,9 +21,16 @@ class QualityError(Exception):
     pass
 
 
-def check_outputs(con: duckdb.DuckDBPyConnection, stats: LoadStats) -> list[str]:
-    """Returns a list of problems; empty means OK to publish."""
+def check_outputs(con: duckdb.DuckDBPyConnection, stats: LoadStats, expected_files: int | None = None) -> list[str]:
+    """Returns a list of problems; empty means OK to publish.
+
+    expected_files: how many daily files the window should have; if too many
+    failed to download, the answers would rest on thinner samples than they say.
+    """
     problems = []
+    if expected_files and stats.files_read < MIN_FILE_SHARE * expected_files:
+        problems.append(f"only {stats.files_read} of {expected_files} daily files were read "
+                        f"(need {MIN_FILE_SHARE:.0%})")
 
     rows = con.execute("SELECT count(*) FROM answers").fetchone()[0]
     if rows != EXPECTED_ANSWER_ROWS:

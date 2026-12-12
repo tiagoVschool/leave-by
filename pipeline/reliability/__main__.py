@@ -73,7 +73,7 @@ def _print_summary(con, run: RunInfo, seconds: float) -> None:
 
 
 def _finish(con, gate_stats: LoadStats, run: RunInfo, trend_mode: str, dry_run: bool, t0: float) -> int:
-    problems = check_outputs(con, gate_stats)
+    problems = check_outputs(con, gate_stats, expected_files=WEEKEND_WINDOW_DAYS)
     if problems:
         for p in problems:
             log.error("quality gate: %s", p)
