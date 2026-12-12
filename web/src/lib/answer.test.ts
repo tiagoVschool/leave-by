@@ -1,0 +1,45 @@
+import { describe, expect, test } from "vitest";
+import { answerAt, checkPair, type AnswerRow } from "./answer";
+
+const I_8AM = 480 - 240;
+
+function rowWith({ p50 = 0, p90 = 0, run = 0, not = 0 }: { p50?: number; p90?: number; run?: number; not?: number }): AnswerRow {
+  const filled = (v: number) => Array.from({ length: 1380 }, (_, i) => (i === I_8AM ? v : 0));
+  return {
+    allowP50S: filled(p50),
+    allowP90S: filled(p90),
+    daysRunning: filled(run),
+    daysNotRunning: filled(not),
+    ridePerHourS: Array(23).fill(0),
+  };
+}
+
+describe("answerAt", () => {
+  test("enough data: be-at time plans for a bad day", () =>
+    expect(answerAt(rowWith({ p50: 14 * 60, p90: 22 * 60, run: 61, not: 2 }), 480)).toEqual({
+      status: "ok", beAtMin: 458, usualMin: 14, badMin: 22, daysRunning: 61, daysNotRunning: 2,
+    }));
+  test("partial minutes round up, so the plan is never too tight", () => {
+    const a = answerAt(rowWith({ p50: 14 * 60 + 1, p90: 21 * 60 + 30, run: 61 }), 480);
+    expect(a).toMatchObject({ usualMin: 15, badMin: 22, beAtMin: 458 });
+  });
+  test("too few days", () => expect(answerAt(rowWith({ run: 10, not: 3 }), 480).status).toBe("not_enough_data"));
+  test("trains mostly not running", () => expect(answerAt(rowWith({ run: 5, not: 40 }), 480).status).toBe("not_running"));
+  test("before 4 AM is outside the grid", () => expect(answerAt(rowWith({}), 230).status).toBe("out_of_range"));
+  test("after the grid ends", () => expect(answerAt(rowWith({}), 240 + 1380).status).toBe("out_of_range"));
+  test("no row for this pair", () => expect(answerAt(null, 480).status).toBe("no_such_pair"));
+});
+
+describe("checkPair", () => {
+  const fh = { stationId: "place-forhl", name: "Forest Hills", lastSeen: new Date("2026-12-10") };
+  const sym = { stationId: "place-symcl", name: "Symphony", lastSeen: new Date("2026-09-01") };
+  const today = new Date("2026-12-12");
+  test("same station", () => expect(checkPair(fh, fh, today)?.status).toBe("same_station"));
+  test("closed station is named", () =>
+    expect(checkPair(fh, sym, today)).toEqual({ status: "station_closed", stationName: "Symphony" }));
+  test("never-seen station counts as closed", () =>
+    expect(checkPair(fh, { ...sym, lastSeen: null }, today)).toEqual({ status: "station_closed", stationName: "Symphony" }));
+  test("unknown station", () => expect(checkPair(fh, undefined, today)?.status).toBe("no_such_pair"));
+  test("two open stations are fine", () =>
+    expect(checkPair(fh, { ...sym, stationId: "place-rugg", lastSeen: new Date("2026-12-10") }, today)).toBeNull());
+});

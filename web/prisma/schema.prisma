@@ -1,0 +1,70 @@
+// Read-only view of the tables the Python pipeline creates and replaces every
+// night (see pipeline/reliability/publish.py). Never run `prisma migrate` here:
+// the pipeline owns the schema; this file only describes it to Prisma.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Station {
+  line       String
+  stationId  String    @map("station_id")
+  name       String
+  position   Int
+  isCampus   Boolean   @map("is_campus")
+  isTerminal Boolean   @map("is_terminal")
+  lastSeen   DateTime? @map("last_seen") @db.Date
+
+  @@id([line, stationId])
+  @@map("stations")
+}
+
+model Answer {
+  line           String
+  origin         String
+  dest           String
+  dayType        String @map("day_type")
+  allowP50S      Int[]  @map("allow_p50_s")
+  allowP90S      Int[]  @map("allow_p90_s")
+  daysRunning    Int[]  @map("days_running")
+  daysNotRunning Int[]  @map("days_not_running")
+  ridePerHourS   Int[]  @map("ride_p50_by_hour_s")
+
+  @@id([line, origin, dest, dayType])
+  @@map("answers")
+}
+
+model Trend {
+  line      String
+  origin    String
+  dest      String
+  month     DateTime @db.Date
+  allowP50S Int      @map("allow_p50_s")
+  allowP90S Int      @map("allow_p90_s")
+  days      Int
+
+  @@id([line, origin, dest, month])
+  @@map("trend")
+}
+
+model PipelineRun {
+  id          Int       @id @default(autoincrement())
+  kind        String?
+  status      String?
+  startedAt   DateTime? @map("started_at") @db.Timestamptz
+  finishedAt  DateTime? @map("finished_at") @db.Timestamptz
+  filesRead   Int?      @map("files_read")
+  bytesRead   BigInt?   @map("bytes_read")
+  rowsRead    BigInt?   @map("rows_read")
+  rowsKept    BigInt?   @map("rows_kept")
+  missingRate Json?     @map("missing_rate")
+  windowStart DateTime? @map("window_start") @db.Date
+  windowEnd   DateTime? @map("window_end") @db.Date
+
+  @@map("pipeline_runs")
+}

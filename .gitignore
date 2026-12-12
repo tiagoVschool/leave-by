@@ -19,3 +19,6 @@ node_modules/
 
 # Local agent scratch
 .superpowers/
+
+# Local preview config (points at a throwaway local database)
+.claude/launch.json
