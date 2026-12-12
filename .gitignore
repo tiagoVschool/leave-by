@@ -5,7 +5,7 @@ __pycache__/
 *.egg-info/
 
 # Pipeline downloads and local DuckDB files
-pipeline/.cache/
+.cache/
 *.duckdb
 
 # Secrets: never commit these
