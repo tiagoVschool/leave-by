@@ -78,3 +78,8 @@ export function nowServiceMinute(now: Date): number {
   const min = w.h * 60 + w.mi;
   return min < GRID_START_MIN ? min + 1440 : min;
 }
+
+/** Epoch seconds -> Boston clock time, "7:42 AM". */
+export function formatEpochClock(epochS: number): string {
+  return new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).format(new Date(epochS * 1000));
+}

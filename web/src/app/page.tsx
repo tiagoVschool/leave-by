@@ -3,10 +3,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AnswerCard } from "@/components/AnswerCard";
 import { Footer } from "@/components/Footer";
+import { LiveSection } from "@/components/LiveSection";
+import { TrendChart } from "@/components/TrendChart";
 import { TripForm } from "@/components/TripForm";
 import { type Answer, answerAt, checkPair } from "@/lib/answer";
-import { getAnswerRow, getStations, type Line } from "@/lib/db";
-import { DAY_TYPES, type DayType, dayTypeFor, parseArriveBy } from "@/lib/grid";
+import { getAnswerRow, getStations, getTrend, type Line, type TrendPoint } from "@/lib/db";
+import { DAY_TYPES, type DayType, dayTypeFor, formatClock, parseArriveBy } from "@/lib/grid";
 
 const DEFAULT_PAIR: Record<Line, [string, string]> = {
   orange: ["place-forhl", "place-rugg"],
@@ -61,11 +63,27 @@ async function Trip({ searchParams }: { searchParams: Promise<SearchParams> }) {
   if (byMin === null) answer = { status: "out_of_range" };
   else answer = checkPair(from, to, now) ?? answerAt(await getAnswerRow(line, fromId, toId, day), byMin);
 
+  const trend: TrendPoint[] =
+    from && to && from.stationId !== to.stationId ? await getTrend(line, fromId, toId).catch(() => []) : [];
+
   return (
     <>
       <TripForm line={line} stations={stations} from={from?.stationId ?? DEFAULT_PAIR[line][0]}
         to={to?.stationId ?? DEFAULT_PAIR[line][1]} by={by} day={day} />
-      <AnswerCard answer={answer} fromName={from?.name ?? ""} byMin={byMin ?? 0} day={day} />
+      {from && to && from.stationId !== to.stationId && byMin !== null ? (
+        <LiveSection
+          query={new URLSearchParams({ line, from: fromId, to: toId, by, day }).toString()}
+          toName={to.name}
+          byLabel={formatClock(byMin)}
+          usualMin={answer.status === "ok" ? answer.usualMin : null}
+          badMin={answer.status === "ok" ? answer.badMin : null}
+        >
+          <AnswerCard answer={answer} fromName={from.name} byMin={byMin} day={day} />
+        </LiveSection>
+      ) : (
+        <AnswerCard answer={answer} fromName={from?.name ?? ""} byMin={byMin ?? 0} day={day} />
+      )}
+      {from && to && <TrendChart points={trend} fromName={from.name} toName={to.name} />}
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { dayTypeFor, formatClock, parseArriveBy, serviceDayEpoch } from "./grid";
+import { dayTypeFor, formatClock, formatEpochClock, parseArriveBy, serviceDayEpoch } from "./grid";
 
 describe("parseArriveBy", () => {
   test("morning time is minutes since midnight", () => expect(parseArriveBy("08:00")).toBe(480));
@@ -34,4 +34,8 @@ describe("serviceDayEpoch", () => {
     expect(serviceDayEpoch(new Date("2026-12-13T06:30:00Z"), 1500)).toBe(Date.UTC(2026, 11, 13, 6, 0) / 1000));
   test("summer time (EDT = UTC-4)", () =>
     expect(serviceDayEpoch(new Date("2026-07-01T15:00:00Z"), 480)).toBe(Date.UTC(2026, 6, 1, 12, 0) / 1000));
+});
+
+describe("formatEpochClock", () => {
+  test("Boston clock time of an instant", () => expect(formatEpochClock(Date.UTC(2026, 11, 12, 13, 0) / 1000)).toBe("8:00 AM"));
 });
