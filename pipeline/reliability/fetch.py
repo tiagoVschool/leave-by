@@ -11,6 +11,7 @@ import io
 import logging
 import time
 import urllib.request
+from urllib.parse import urlsplit
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date
@@ -23,6 +24,7 @@ log = logging.getLogger(__name__)
 _RETRIES = 3
 _RETRY_SLEEP_S = 2
 _USER_AGENT = "campus-trip-times-pipeline"
+_ALLOWED_HOST = urlsplit(LAMP_INDEX_URL).hostname  # only ever download from the MBTA's LAMP site
 
 
 @dataclass(frozen=True)
@@ -32,12 +34,24 @@ class DayFile:
     size_bytes: int
 
 
+def _is_lamp_url(url: str) -> bool:
+    parts = urlsplit(url)
+    return parts.scheme == "https" and parts.hostname == _ALLOWED_HOST
+
+
 def parse_index(text: str) -> list[DayFile]:
-    """Parse LAMP's index.csv (size_bytes,last_modified,service_date,file_url)."""
-    return [
-        DayFile(date.fromisoformat(row["service_date"]), row["file_url"], int(row["size_bytes"]))
-        for row in csv.DictReader(io.StringIO(text))
-    ]
+    """Parse LAMP's index.csv (size_bytes,last_modified,service_date,file_url).
+
+    Rows whose URL isn't https on the LAMP host are dropped, so a bad index
+    can never point the pipeline at another site.
+    """
+    files = []
+    for row in csv.DictReader(io.StringIO(text)):
+        if not _is_lamp_url(row["file_url"]):
+            log.warning("ignoring index row with unexpected URL: %r", row["file_url"])
+            continue
+        files.append(DayFile(date.fromisoformat(row["service_date"]), row["file_url"], int(row["size_bytes"])))
+    return files
 
 
 def select_days(files: list[DayFile], start: date, end: date, today: date) -> list[DayFile]:
@@ -53,6 +67,8 @@ def select_days(files: list[DayFile], start: date, end: date, today: date) -> li
 def _get(url: str) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
     with urllib.request.urlopen(req, timeout=60) as resp:
+        if not _is_lamp_url(resp.geturl()):  # a redirect to some other site
+            raise OSError(f"redirected away from {_ALLOWED_HOST}: {resp.geturl()}")
         return resp.read()
 
 
@@ -61,7 +77,8 @@ def fetch_index() -> list[DayFile]:
 
 
 def _download_one(f: DayFile, cache_dir: Path) -> Path | None:
-    path = cache_dir / f.url.rsplit("/", 1)[-1]
+    # Name the file by its date, never by anything taken from the URL.
+    path = cache_dir / f"{f.service_date.isoformat()}.parquet"
     if path.exists() and path.stat().st_size == f.size_bytes:
         return path
     for attempt in range(1, _RETRIES + 1):
