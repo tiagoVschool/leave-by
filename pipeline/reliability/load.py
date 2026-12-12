@@ -68,6 +68,9 @@ def load_stops(con: duckdb.DuckDBPyConnection, paths: list[Path]) -> LoadStats:
 
     # 2. Keep our lines' trains at our stations. A Green train of any branch
     #    counts at an E-route station (design doc 6.2).
+    #    Real data quirks: the same trip_id can appear on two Green branches for
+    #    different trains, so a trip is identified by (route_id, trip_id); and a
+    #    trip can list the same station twice, so we keep the row that has a time.
     con.execute("CREATE OR REPLACE TEMP TABLE line_stations "
                 "(line VARCHAR, route_id VARCHAR, station_id VARCHAR, is_terminal BOOLEAN)")
     con.executemany("INSERT INTO line_stations VALUES (?, ?, ?, ?)", [
@@ -84,6 +87,9 @@ def load_stops(con: duckdb.DuckDBPyConnection, paths: list[Path]) -> LoadStats:
                    r.stop_sequence::INTEGER AS seq, r.stop_timestamp, r.move_timestamp
             FROM raw r
             JOIN line_stations ls ON r.route_id = ls.route_id AND r.parent_station = ls.station_id
+            QUALIFY row_number() OVER (
+                PARTITION BY r.service_date, r.route_id, r.trip_id, r.parent_station
+                ORDER BY r.stop_timestamp IS NULL, r.stop_timestamp, r.stop_sequence) = 1
         )
         SELECT *,
             date_diff('second', service_date::TIMESTAMP,
@@ -109,14 +115,15 @@ def load_stops(con: duckdb.DuckDBPyConnection, paths: list[Path]) -> LoadStats:
                 last_value(CASE WHEN arr_raw IS NOT NULL THEN seq END IGNORE NULLS) OVER before AS p_seq,
                 first_value(arr_raw IGNORE NULLS) OVER after AS n_arr,
                 first_value(CASE WHEN arr_raw IS NOT NULL THEN seq END IGNORE NULLS) OVER after AS n_seq,
-                lead(move_s) OVER (PARTITION BY service_date, trip_id ORDER BY seq) AS next_move_s
+                lead(move_s) OVER (PARTITION BY service_date, route_id, trip_id ORDER BY seq, station_id)
+                    AS next_move_s
             FROM timed
-            WINDOW before AS (PARTITION BY service_date, trip_id ORDER BY seq
+            WINDOW before AS (PARTITION BY service_date, route_id, trip_id ORDER BY seq, station_id
                               ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING),
-                   after  AS (PARTITION BY service_date, trip_id ORDER BY seq
+                   after  AS (PARTITION BY service_date, route_id, trip_id ORDER BY seq, station_id
                               ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING)
         ), interpolated AS (
-            SELECT *, COALESCE(arr_raw, CASE WHEN p_arr IS NOT NULL AND n_arr IS NOT NULL THEN
+            SELECT *, COALESCE(arr_raw, CASE WHEN p_arr IS NOT NULL AND n_arr IS NOT NULL AND n_seq > p_seq THEN
                        round(p_arr + (n_arr - p_arr) * (seq - p_seq) / (n_seq - p_seq))::INTEGER END) AS arr_s
             FROM w
         )

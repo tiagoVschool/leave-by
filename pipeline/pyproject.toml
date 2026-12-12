@@ -8,6 +8,7 @@ dependencies = [
     "psycopg[binary]>=3.2",
     "holidays>=0.60",
     "python-dotenv>=1.0",
+    "tzdata",  # time zone data for Windows; Linux has it built in
 ]
 
 [project.optional-dependencies]

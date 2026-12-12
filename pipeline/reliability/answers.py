@@ -26,7 +26,7 @@ from datetime import date, timedelta
 
 import duckdb
 
-from .config import (GRID_LEN, GRID_START_MIN, NOT_RUNNING_GAP_S, PERCENTILE, RIDE_HOURS,
+from .config import (GRID_LEN, GRID_START_MIN, MAX_RIDE_S, NOT_RUNNING_GAP_S, PERCENTILE, RIDE_HOURS,
                      WEEKDAY_WINDOW_DAYS, WEEKEND_WINDOW_DAYS)
 from .stations import LINE_ROUTES, STATIONS, stations_for
 
@@ -42,6 +42,8 @@ def pair_legs_sql(line: str, origin: str, day_type: str, start: date | None, end
     """SQL for every (train, destination) leg starting at `origin`: when you'd board
     at the origin and when that train reached each later station on the line.
 
+    A trip is (route_id, trip_id): LAMP reuses trip IDs across Green branches.
+    Legs with a negative or over-2-hour ride are bad data and are skipped.
     Station IDs and line names come from our own station list, never user input.
     """
     dates = ""
@@ -52,9 +54,11 @@ def pair_legs_sql(line: str, origin: str, day_type: str, start: date | None, end
     return f"""
         SELECT s1.service_date, s2.station_id AS dest, s1.board_s AS board_o, s2.arr_s AS arr_d
         FROM stops s1
-        JOIN stops s2 ON s1.service_date = s2.service_date AND s1.trip_id = s2.trip_id
+        JOIN stops s2 ON s1.service_date = s2.service_date AND s1.route_id = s2.route_id
+                     AND s1.trip_id = s2.trip_id
         WHERE s1.line = '{line}' AND s2.line = '{line}' AND s1.station_id = '{origin}'
-          AND s1.day_type = '{day_type}' AND s2.seq > s1.seq {dates}
+          AND s1.day_type = '{day_type}' AND s2.seq > s1.seq
+          AND s2.arr_s - s1.board_s BETWEEN 0 AND {MAX_RIDE_S} {dates}
     """
 
 

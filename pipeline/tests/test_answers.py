@@ -127,3 +127,21 @@ def test_station_activity_last_seen(tmp_path):
     assert seen[("green", "place-nuniv")] == date(2026, 12, 10)
     assert seen[("orange", "place-ogmnl")] is None
     assert len(seen) == 45
+
+
+def test_same_trip_id_on_two_branches_not_paired(tmp_path):
+    d = "2026-12-10"
+    e_rows = trip("Green-E", "x", d, [("place-spmnl", "08:05")])
+    e_rows[0]["stop_sequence"] = 20  # later in sequence than the D train's North Station stop (10)
+    days = {d: trip("Green-D", "x", d, [("place-north", "08:00")]) + e_rows}
+    r = row(build(tmp_path, days), "green", "place-north", "place-spmnl", "weekday")
+    assert sum(r["days_running"]) == 0
+
+
+def test_impossible_rides_ignored(tmp_path):
+    d = "2026-12-10"
+    days = {d: sb_to_rugg("backwards", d, "09:00", "07:58")      # arrives before it boards
+               + sb_to_rugg("too_long", d, "05:00", "07:59")}    # 3-hour "ride" from a reused trip id
+    r = row(build(tmp_path, days), "orange", "place-sbmnl", "place-rugg", "weekday")
+    assert (r["days_running"][I_8AM], r["days_not_running"][I_8AM]) == (0, 1)
+    assert min(r["allow_p90_s"]) >= 0

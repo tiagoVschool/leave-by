@@ -109,3 +109,31 @@ def test_stats(tmp_path):
     assert stats.rows_read == 8
     assert stats.rows_kept == 6
     assert stats.missing_rate == {"orange": 0.0, "green": 0.25}
+
+
+def test_same_trip_id_on_two_branches_kept_apart(tmp_path):
+    # Real LAMP data reuses a trip_id across Green branches for different trains.
+    d = "2026-12-10"
+    rows = (trip("Green-D", "x", d, [("place-pktrm", "08:00"), ("place-gover", None), ("place-haecl", "08:04")])
+            + trip("Green-E", "x", d, [("place-pktrm", "08:30"), ("place-gover", "08:32")]))
+    con, _ = load(tmp_path, {d: rows})
+    got = q(con, "SELECT route_id, arr_s FROM stops WHERE station_id = 'place-gover' ORDER BY 1")
+    assert got == [("Green-D", 28920), ("Green-E", 30720)]   # D's gap filled from D's own stops (08:02)
+
+
+def test_duplicate_station_rows_keep_the_timed_one(tmp_path):
+    d = "2026-12-10"
+    rows = trip("Orange", "t1", d, [("place-sbmnl", "07:50"), ("place-rugg", "08:00")])
+    rows.append(dict(rows[1], stop_timestamp=None, move_timestamp=None))  # same stop again, no time
+    con, _ = load(tmp_path, {d: rows})
+    assert q(con, "SELECT station_id, arr_s FROM stops ORDER BY seq") == [("place-sbmnl", 28200), ("place-rugg", 28800)]
+
+
+def test_repeated_sequence_number_does_not_crash(tmp_path):
+    d = "2026-12-10"
+    rows = trip("Green-C", "t1", d, [("place-gover", "08:00"), ("place-pktrm", None), ("place-boyls", "08:06")])
+    rows[1]["stop_sequence"] = rows[0]["stop_sequence"]  # two stations share one seq number
+    rows += trip("Green-C", "t2", d, [("place-gover", "09:00"), ("place-pktrm", "09:02"),
+                                      ("place-boyls", "09:04"), ("place-armnl", "09:06")])  # stay under heavy-gap limit
+    con, _ = load(tmp_path, {d: rows})  # must not raise
+    assert ("place-boyls", 29160) in q(con, "SELECT station_id, arr_s FROM stops")

@@ -25,6 +25,10 @@ MIN_DAYS = 15
 WEEKDAY_WINDOW_DAYS = 90
 WEEKEND_WINDOW_DAYS = 180
 
+# A ride longer than this, or negative, is bad data (some "added" trips reuse
+# one trip ID all day). The longest real ride on these lines is about an hour.
+MAX_RIDE_S = 2 * 3600
+
 # At end-of-line stations, trains sit at the platform before leaving.
 # Boarding time there = departure (next stop's move time) minus this.
 TERMINAL_BOARD_OFFSET_S = 60
