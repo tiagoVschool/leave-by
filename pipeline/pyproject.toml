@@ -1,0 +1,25 @@
+[project]
+name = "reliability"
+version = "0.1.0"
+description = "Turns MBTA subway history into 'be at the station by' answers"
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb>=1.1",
+    "psycopg[binary]>=3.2",
+    "holidays>=0.60",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["reliability"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
