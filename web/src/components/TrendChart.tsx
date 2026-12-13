@@ -31,9 +31,9 @@ export function TrendChart({ points, fromName, toName }: { points: TrendPoint[];
               formatter={(v, name) => [`${v} min`, name]}
             />
             <Legend position="top" height={24} iconType="plainline" />
-            <Line name="Usually" dataKey="usualMin" stroke="var(--series-1)" strokeWidth={2} dot={false}
+            <Line name="Usually" dataKey="usualMin" stroke="var(--series-1)" strokeWidth={2} dot={false} isAnimationActive={false}
               label={endLabel(data.length, "Usually")} />
-            <Line name="Bad day" dataKey="badMin" stroke="var(--series-2)" strokeWidth={2} dot={false}
+            <Line name="Bad day" dataKey="badMin" stroke="var(--series-2)" strokeWidth={2} dot={false} isAnimationActive={false}
               label={endLabel(data.length, "Bad day")} />
           </LineChart>
         </ResponsiveContainer>

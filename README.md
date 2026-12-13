@@ -2,9 +2,9 @@
 
 **When to be at the station so you make it on time**, for the Orange Line and the Green Line around Northeastern, based on seven years of real train data rather than the schedule.
 
-**Live site:** LIVE_URL
+**Live site:** coming soon (deployed on Vercel)
 
-![Leave By: "Be at Forest Hills by 7:47 AM to arrive by 8:00 AM, 9 times out of 10"](docs/screenshot.png)
+![Leave By: "Be at Forest Hills by 7:47 AM to arrive by 8:00 AM, 9 times out of 10"](docs/screenshot.jpg)
 
 - **Planning ahead.** "Be at Forest Hills by 7:47 AM to arrive by 8:00 AM, 9 times out of 10. Plans for 13 min (a bad day). Usually 9 min is enough." The answer includes waiting for the train and comes from every comparable day in recent history.
 - **Leaving soon.** When live MBTA predictions reach your arrival time, the page switches to "Catch the train leaving in 7 min (6:18 PM), predicted at Ruggles 6:26 (8 min ride, about usual)", with a safer earlier train and active service alerts.
@@ -93,7 +93,7 @@ On Windows, keep the virtual environment in a short path: psycopg's DLL fails to
 ```bash
 cd web
 npm install          # also generates the Prisma client
-npm test             # 54 tests
+npm test             # 59 tests
 npm run dev
 ```
 
