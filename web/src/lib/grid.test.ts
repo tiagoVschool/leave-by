@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { dayTypeFor, formatClock, formatEpochClock, parseArriveBy, serviceDayEpoch } from "./grid";
+import {
+  dayTypeFor, dayTypeOf, epochAt, formatClock, formatEpochClock, isoDate, parseArriveBy, planDate, serviceDayEpoch,
+} from "./grid";
 
 describe("parseArriveBy", () => {
   test("morning time is minutes since midnight", () => expect(parseArriveBy("08:00")).toBe(480));
@@ -38,6 +40,31 @@ describe("serviceDayEpoch", () => {
 
 describe("formatEpochClock", () => {
   test("Boston clock time of an instant", () => expect(formatEpochClock(Date.UTC(2026, 11, 12, 13, 0) / 1000)).toBe("8:00 AM"));
+});
+
+describe("planDate: which service day a trip is for", () => {
+  // 2026-12-12 is a Saturday. Before 4 AM it is still Friday's service day.
+  test("after midnight, a time that already passed tonight means the coming day", () =>
+    expect(planDate(new Date("2026-12-12T07:10:00Z"), 480)).toEqual({ y: 2026, mo: 12, d: 12 })); // 2:10 AM, by 8 AM
+  test("after midnight, a late train still ahead tonight stays tonight", () =>
+    expect(planDate(new Date("2026-12-12T05:30:00Z"), 1485)).toEqual({ y: 2026, mo: 12, d: 11 })); // 12:30 AM, by 12:45 AM
+  test("during the day, a time that passed stays today (the page says it passed)", () =>
+    expect(planDate(new Date("2026-12-12T15:00:00Z"), 420)).toEqual({ y: 2026, mo: 12, d: 12 })); // 10 AM, by 7 AM
+  test("during the day, a later time is today", () =>
+    expect(planDate(new Date("2026-12-12T15:00:00Z"), 1020)).toEqual({ y: 2026, mo: 12, d: 12 }));
+  test("crosses month ends", () =>
+    expect(planDate(new Date("2027-01-01T07:00:00Z"), 480)).toEqual({ y: 2027, mo: 1, d: 1 })); // 2 AM Jan 1
+});
+
+describe("date helpers", () => {
+  test("dayTypeOf", () => {
+    expect(dayTypeOf({ y: 2026, mo: 12, d: 12 })).toBe("saturday");
+    expect(dayTypeOf({ y: 2026, mo: 12, d: 13 })).toBe("sunday");
+    expect(dayTypeOf({ y: 2026, mo: 12, d: 14 })).toBe("weekday");
+  });
+  test("epochAt: 8:00 AM on a given service date", () =>
+    expect(epochAt({ y: 2026, mo: 12, d: 12 }, 480)).toBe(Date.UTC(2026, 11, 12, 13, 0) / 1000));
+  test("isoDate pads month and day", () => expect(isoDate({ y: 2027, mo: 1, d: 5 })).toBe("2027-01-05"));
 });
 
 describe("serviceDayEpoch on days the clocks change", () => {

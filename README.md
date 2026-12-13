@@ -72,6 +72,13 @@ Other calls:
 - Green Line trips on the shared Copley–Lechmere stretch count trains of **any** branch, because riders take whichever comes first.
 - Live mode keeps a **3-minute** margin and always shows a safer train. MBTA predictions reach about **45–60 minutes** ahead, so live mode appears close to departure and the history-based answer covers everything else.
 - Live data follows the MBTA's [real-time display guidelines](https://www.mbta.com/developers/real-time-display-guidelines): minutes, "Arriving", "Boarding", canceled and skipped trips hidden, and suspensions and closures shown first. Informational alerts (severity under 3) are left out.
+- **Holidays aren't guessed.** The day picker defaults to the schedule the MBTA says it runs that day, from its published service calendar (the V3 API's `/services`). Lines differ: on MLK Day 2027 the Orange Line runs a Saturday schedule and the E branch a normal weekday one. When it differs from the calendar the page says so ("Christmas Day: Orange Line trains run a Sunday schedule."). The calendar is published a few months ahead; past that, or if the API doesn't answer, the plain calendar is used. See [`web/src/lib/schedule.ts`](web/src/lib/schedule.ts).
+- **After midnight**, an arrival time that has already passed tonight means the coming morning: at 2 AM, "arrive by 8:00 AM" plans for today's 8:00 AM, not last night's.
+
+## Known limits
+
+- **Holidays in the history.** The pipeline leaves out 12 holidays a year from a standard Massachusetts list instead of checking which schedule the MBTA actually ran. Using the MBTA's archived schedules would let those days count as the Saturday or Sunday they really were, and catch special days the list misses, like New Year's Eve.
+- **A station reopening after a long closure** (Symphony, expected 2029) would at first count its closed weeks as days without trains, so for several weeks the page would say trains usually aren't running there. The fix is to note when a station reopens and use only the days since then for trips through it.
 
 ## Run it locally
 
@@ -93,7 +100,7 @@ On Windows, keep the virtual environment in a short path: psycopg's DLL fails to
 ```bash
 cd web
 npm install          # also generates the Prisma client
-npm test             # 59 tests
+npm test             # 86 tests
 npm run dev
 ```
 
@@ -103,6 +110,7 @@ npm run dev
 
 ## What's next
 
+- The two fixes under Known limits.
 - Trips with a transfer, for example Red Line to Orange Line, by combining two trips' variability.
 - Measuring how accurate the MBTA's own predictions are, by logging them and comparing with what happened.
 - A registration seat-fill tracker: how fast each course section fills, from snapshots taken during registration.

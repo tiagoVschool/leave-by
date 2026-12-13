@@ -5,11 +5,13 @@
 // so the history-based answer on the page always stands on its own.
 import type { NextRequest } from "next/server";
 import { getAnswerRow, getStations, type Line } from "@/lib/db";
-import { type DayType, dayTypeFor, formatEpochClock, nowServiceMinute, parseArriveBy, serviceDayEpoch } from "@/lib/grid";
+import {
+  type DayType, dayTypeOf, epochAt, formatEpochClock, nowServiceMinute, parseArriveBy, planDate, sameDate, serviceDate,
+} from "@/lib/grid";
 import {
   compareRide, countdownLabel, isLiveCovered, pairTrips, pickTrains, relevantAlerts, routesForTrip, type TripPrediction,
 } from "@/lib/live";
-import { fetchAlerts, fetchPredictions } from "@/lib/mbta";
+import { fetchAlerts, fetchPredictions, fetchSchedule } from "@/lib/mbta";
 
 export type TrainOut = { departIn: number; departClock: string; arriveClock: string; rideMin: number };
 export type AlertOut = { id: string; header: string; effect: string };
@@ -40,13 +42,18 @@ export async function GET(req: NextRequest) {
     }
     const between = stations.slice(Math.min(iFrom, iTo), Math.max(iFrom, iTo) + 1).map((s) => s.stationId);
     const routes = routesForTrip(line, from, to);
-    const alerts = relevantAlerts(await fetchAlerts(routes), routes, between)
-      .map(({ id, header, effect }) => ({ id, header, effect }));
+    const planned = planDate(now, byMin);
+    const [allAlerts, schedule] = await Promise.all([fetchAlerts(routes), fetchSchedule(routes, planned)]);
+    const alerts = relevantAlerts(allAlerts, routes, between).map(({ id, header, effect }) => ({ id, header, effect }));
 
-    const arriveByS = serviceDayEpoch(now, byMin);
-    if (day !== dayTypeFor(now)) {
+    // Live trains only make sense for the service day running now, and for the day type the
+    // MBTA is actually running (Sunday on Christmas). After midnight a plan for "8:00 AM" is
+    // for the coming morning (planDate), too far ahead for predictions.
+    const runningType = schedule?.dayType ?? dayTypeOf(planned);
+    if (!sameDate(planned, serviceDate(now)) || day !== runningType) {
       return json({ mode: "planning", alerts, checkedLive: false, nextTrains: [] });
     }
+    const arriveByS = epochAt(planned, byMin);
     if (arriveByS <= nowS) {
       return json({ mode: "planning", alerts, checkedLive: false, nextTrains: [], passed: true });
     }

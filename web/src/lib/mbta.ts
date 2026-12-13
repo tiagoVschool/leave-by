@@ -2,7 +2,9 @@
 // Responses are cached in memory for 20 seconds per URL, so many people looking
 // at the same trip make one MBTA call, well under the rate limit.
 import "server-only";
+import { isoDate, isoWeekday, type ServiceDate } from "./grid";
 import type { Alert, Prediction } from "./live";
+import { type Schedule, type Service, scheduleOn } from "./schedule";
 
 const BASE = "https://api-v3.mbta.com";
 const TTL_MS = 20_000;
@@ -20,7 +22,7 @@ type Doc = { data: Resource[]; included?: Resource[] };
 const cache = new Map<string, { expires: number; value: Promise<Doc> }>();
 let warnedNoKey = false;
 
-function getJson(path: string, params: Record<string, string>): Promise<Doc> {
+function getJson(path: string, params: Record<string, string>, ttlMs = TTL_MS): Promise<Doc> {
   const url = `${BASE}${path}?${new URLSearchParams(params)}`;
   const hit = cache.get(url);
   if (hit && hit.expires > Date.now()) return hit.value;
@@ -37,7 +39,7 @@ function getJson(path: string, params: Record<string, string>): Promise<Doc> {
     if (!r.ok) throw new MbtaError(`MBTA ${r.status} for ${path}`);
     return (await r.json()) as Doc;
   });
-  cache.set(url, { expires: Date.now() + TTL_MS, value });
+  cache.set(url, { expires: Date.now() + ttlMs, value });
   value.catch(() => cache.delete(url)); // don't cache failures
   return value;
 }
@@ -65,6 +67,34 @@ export async function fetchPredictions(stationId: string, routes: string[]): Pro
       stoppedHere: vehicle?.attributes.current_status === "STOPPED_AT" && relId(vehicle, "stop") === relId(p, "stop"),
     }];
   });
+}
+
+const strings = (v: unknown) => (Array.isArray(v) ? v.map((x) => (typeof x === "string" ? x : null)) : []);
+
+/**
+ * The schedule the MBTA runs on these routes on a date (Sunday schedule on Christmas, ...).
+ * The calendar changes a few times a year, so it is cached for an hour. Never throws:
+ * null means "unknown" and the caller falls back to the plain calendar.
+ */
+export async function fetchSchedule(routes: string[], date: ServiceDate): Promise<Schedule | null> {
+  try {
+    const doc = await getJson("/services", { "filter[route]": routes.join(",") }, 3_600_000);
+    const services: Service[] = doc.data.map(({ attributes: a }) => {
+      const notes = strings(a.added_dates_notes);
+      return {
+        scheduleType: String(a.schedule_type ?? ""),
+        typicality: Number(a.schedule_typicality ?? 0),
+        validDays: Array.isArray(a.valid_days) ? a.valid_days.map(Number) : [],
+        startDate: String(a.start_date ?? ""),
+        endDate: String(a.end_date ?? ""),
+        added: strings(a.added_dates).flatMap((d, i) => (d ? [{ date: d, note: notes[i] ?? null }] : [])),
+        removed: strings(a.removed_dates).filter((d): d is string => d !== null),
+      };
+    });
+    return scheduleOn(services, isoDate(date), isoWeekday(date));
+  } catch {
+    return null;
+  }
 }
 
 /** Alerts active right now on these routes. */

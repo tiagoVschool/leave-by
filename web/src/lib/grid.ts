@@ -44,23 +44,57 @@ function bostonWall(ms: number): Wall {
   return { y: get("year"), mo: get("month"), d: get("day"), h: get("hour"), mi: get("minute"), s: get("second") };
 }
 
-/** The service date (Boston) at an instant: before 4:00 AM it's still the previous day's service. */
-function serviceDate(now: Date): { y: number; mo: number; d: number } {
-  const w = bostonWall(now.getTime());
-  const date = new Date(Date.UTC(w.y, w.mo - 1, w.d));
-  if (w.h * 60 + w.mi < GRID_START_MIN) date.setUTCDate(date.getUTCDate() - 1);
+/** A calendar date in Boston, naming a service day (which runs 4:00 AM to 2:59 AM). */
+export type ServiceDate = { y: number; mo: number; d: number };
+
+function addDays({ y, mo, d }: ServiceDate, n: number): ServiceDate {
+  const date = new Date(Date.UTC(y, mo - 1, d + n));
   return { y: date.getUTCFullYear(), mo: date.getUTCMonth() + 1, d: date.getUTCDate() };
 }
 
+/** The service date (Boston) at an instant: before 4:00 AM it's still the previous day's service. */
+export function serviceDate(now: Date): ServiceDate {
+  const w = bostonWall(now.getTime());
+  return addDays({ y: w.y, mo: w.mo, d: w.d }, w.h * 60 + w.mi < GRID_START_MIN ? -1 : 0);
+}
+
+/**
+ * The service day a trip arriving at `byMin` is for. Normally the current one; but between
+ * midnight and 4 AM, a time that has already passed tonight means the coming day
+ * (at 2 AM, "arrive by 8:00 AM" is this morning, not yesterday's).
+ */
+export function planDate(now: Date, byMin: number): ServiceDate {
+  const current = serviceDate(now);
+  const w = bostonWall(now.getTime());
+  const afterMidnight = w.h * 60 + w.mi < GRID_START_MIN;
+  return afterMidnight && byMin <= nowServiceMinute(now) ? addDays(current, 1) : current;
+}
+
+export const sameDate = (a: ServiceDate, b: ServiceDate) => a.y === b.y && a.mo === b.mo && a.d === b.d;
+
+/** "2027-01-05": the form the MBTA's schedule data uses. */
+export const isoDate = ({ y, mo, d }: ServiceDate) => `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+
+/** 1 = Monday ... 7 = Sunday. */
+export const isoWeekday = ({ y, mo, d }: ServiceDate) => new Date(Date.UTC(y, mo - 1, d)).getUTCDay() || 7;
+
+/** The day type by the calendar alone (holidays are checked against the MBTA's schedule elsewhere). */
+export function dayTypeOf(date: ServiceDate): DayType {
+  const weekday = isoWeekday(date);
+  return weekday === 6 ? "saturday" : weekday === 7 ? "sunday" : "weekday";
+}
+
 export function dayTypeFor(now: Date): DayType {
-  const { y, mo, d } = serviceDate(now);
-  const weekday = new Date(Date.UTC(y, mo - 1, d)).getUTCDay();
-  return weekday === 6 ? "saturday" : weekday === 0 ? "sunday" : "weekday";
+  return dayTypeOf(serviceDate(now));
 }
 
 /** Epoch seconds of a service-day minute on the current service day. */
 export function serviceDayEpoch(now: Date, min: number): number {
-  const { y, mo, d } = serviceDate(now);
+  return epochAt(serviceDate(now), min);
+}
+
+/** Epoch seconds of a service-day minute on a given service date. */
+export function epochAt({ y, mo, d }: ServiceDate, min: number): number {
   const asIfUtc = Date.UTC(y, mo - 1, d, 0, min);
   // Boston's offset from UTC at a given instant (handles EST/EDT).
   const offset = (ms: number) => {

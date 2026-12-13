@@ -8,7 +8,10 @@ import { TrendChart } from "@/components/TrendChart";
 import { TripForm } from "@/components/TripForm";
 import { type Answer, answerAt, checkPair, dataAsOf } from "@/lib/answer";
 import { getAnswerRow, getStations, getTrend, type Line, type TrendPoint } from "@/lib/db";
-import { DAY_TYPES, type DayType, dayTypeFor, formatClock, parseArriveBy } from "@/lib/grid";
+import { DAY_TYPES, type DayType, dayTypeOf, formatClock, parseArriveBy, planDate, serviceDate } from "@/lib/grid";
+import { routesForTrip } from "@/lib/live";
+import { fetchSchedule } from "@/lib/mbta";
+import { scheduleNote } from "@/lib/schedule";
 
 const DEFAULT_PAIR: Record<Line, [string, string]> = {
   orange: ["place-forhl", "place-rugg"],
@@ -42,19 +45,25 @@ async function Trip({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const line: Line = one(sp.line) === "green" ? "green" : "orange";
   await io(); // tells Next.js the current time is read per request, not baked into the static shell
   const now = new Date();
-  const dayParam = one(sp.day) as DayType | undefined;
-  const day: DayType = dayParam && DAY_TYPES.includes(dayParam) ? dayParam : dayTypeFor(now);
   const fromId = one(sp.from) ?? DEFAULT_PAIR[line][0];
   const toId = one(sp.to) ?? DEFAULT_PAIR[line][1];
   const by = one(sp.by) ?? "08:00";
   const byMin = parseArriveBy(by);
+  // After midnight, "8:00 AM" means the coming morning, so default to that day.
+  const planned = byMin === null ? serviceDate(now) : planDate(now, byMin);
 
-  let stations;
+  let stations, schedule;
   try {
-    stations = await getStations(line);
+    // The MBTA's own calendar says which schedule runs that day (Sunday on Christmas);
+    // fetchSchedule never throws, null means unknown and the plain calendar is used.
+    [stations, schedule] = await Promise.all([getStations(line), fetchSchedule(routesForTrip(line, fromId, toId), planned)]);
   } catch {
     return <p>Couldn&apos;t load data right now. Please try again in a minute.</p>;
   }
+  const calendarType = dayTypeOf(planned);
+  const dayParam = one(sp.day) as DayType | undefined;
+  const day: DayType = dayParam && DAY_TYPES.includes(dayParam) ? dayParam : (schedule?.dayType ?? calendarType);
+  const scheduleNoteText = scheduleNote(schedule, calendarType, line === "orange" ? "Orange Line" : "Green Line");
   if (stations.length === 0) return <p>No data loaded yet.</p>;
 
   const from = stations.find((s) => s.stationId === fromId);
@@ -80,6 +89,7 @@ async function Trip({ searchParams }: { searchParams: Promise<SearchParams> }) {
     <>
       <TripForm line={line} stations={stations} from={from?.stationId ?? DEFAULT_PAIR[line][0]}
         to={to?.stationId ?? DEFAULT_PAIR[line][1]} by={by} day={day} />
+      {scheduleNoteText && <p className="-mt-2 text-sm text-neutral-600 dark:text-neutral-300">{scheduleNoteText}</p>}
       {from && to && from.stationId !== to.stationId && byMin !== null && answer.status !== "out_of_range" ? (
         <LiveSection
           query={new URLSearchParams({ line, from: fromId, to: toId, by, day }).toString()}
