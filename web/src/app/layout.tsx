@@ -7,9 +7,9 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
-// "Campus Trip Times" is a working title; the final name must not use MBTA marks.
+// The name avoids MBTA/MassDOT marks, as the data license requires.
 export const metadata: Metadata = {
-  title: "Campus Trip Times",
+  title: "Leave By",
   description: "When to be at the subway station so you make it to class on time, based on years of real train data.",
 };
 

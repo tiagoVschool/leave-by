@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Footer } from "@/components/Footer";
 import { getLatestRuns, type Run } from "@/lib/db";
 
-export const metadata: Metadata = { title: "How it works · Campus Trip Times" };
+export const metadata: Metadata = { title: "How it works · Leave By" };
 
 const REPO_URL = process.env.NEXT_PUBLIC_REPO_URL;
 

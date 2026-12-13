@@ -22,7 +22,7 @@ export default function Page({ searchParams }: PageProps<"/">) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 py-8">
       <header>
-        <h1 className="text-xl font-bold">Campus Trip Times</h1>
+        <h1 className="text-xl font-bold">Leave By</h1>
         <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">
           When to be at the station so you make it on time, based on years of real train data.{" "}
           <Link href="/how-it-works" className="underline">How it works</Link>
