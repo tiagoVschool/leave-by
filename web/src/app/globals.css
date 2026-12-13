@@ -3,6 +3,9 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  /* Lets the browser draw its own parts (dropdown lists, the time picker) dark in dark mode
+     too; without it they stay light while their text follows the page's light dark-mode text. */
+  color-scheme: light dark;
 }
 
 @theme inline {
