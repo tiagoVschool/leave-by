@@ -2,7 +2,7 @@
 
 **When to be at the station so you make it on time**, for the Orange Line and the Green Line around Northeastern, based on seven years of real train data rather than the schedule.
 
-**Live site:** coming soon (deployed on Vercel)
+**Live site:** [leave-by-seven.vercel.app](https://leave-by-seven.vercel.app)
 
 ![Leave By: "Be at Forest Hills by 7:47 AM to arrive by 8:00 AM, 9 times out of 10"](docs/screenshot.jpg)
 
