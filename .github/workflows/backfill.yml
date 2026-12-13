@@ -8,6 +8,11 @@ on:
         description: "First service date to include (YYYY-MM-DD)"
         default: "2019-09-16"
 
+# Never run two publishes at once (e.g. a manual backfill during the nightly run).
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
 jobs:
   backfill:
     runs-on: ubuntu-latest

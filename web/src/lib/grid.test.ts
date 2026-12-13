@@ -39,3 +39,10 @@ describe("serviceDayEpoch", () => {
 describe("formatEpochClock", () => {
   test("Boston clock time of an instant", () => expect(formatEpochClock(Date.UTC(2026, 11, 12, 13, 0) / 1000)).toBe("8:00 AM"));
 });
+
+describe("serviceDayEpoch on days the clocks change", () => {
+  test("spring forward (2026-03-08): 8:00 AM EDT is 12:00 UTC", () =>
+    expect(serviceDayEpoch(new Date("2026-03-08T15:00:00Z"), 480)).toBe(Date.UTC(2026, 2, 8, 12, 0) / 1000));
+  test("fall back (2026-11-01): 8:00 AM EST is 13:00 UTC", () =>
+    expect(serviceDayEpoch(new Date("2026-11-01T15:00:00Z"), 480)).toBe(Date.UTC(2026, 10, 1, 13, 0) / 1000));
+});

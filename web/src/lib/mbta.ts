@@ -18,6 +18,7 @@ type Resource = {
 type Doc = { data: Resource[]; included?: Resource[] };
 
 const cache = new Map<string, { expires: number; value: Promise<Doc> }>();
+let warnedNoKey = false;
 
 function getJson(path: string, params: Record<string, string>): Promise<Doc> {
   const url = `${BASE}${path}?${new URLSearchParams(params)}`;
@@ -25,6 +26,10 @@ function getJson(path: string, params: Record<string, string>): Promise<Doc> {
   if (hit && hit.expires > Date.now()) return hit.value;
   // The key is optional (the API allows 20 requests/min without one); production sets MBTA_API_KEY.
   const key = process.env.MBTA_API_KEY;
+  if (!key && process.env.NODE_ENV === "production" && !warnedNoKey) {
+    warnedNoKey = true;
+    console.warn("MBTA_API_KEY is not set: live data is limited to 20 MBTA requests per minute.");
+  }
   const value = fetch(url, {
     headers: { accept: "application/vnd.api+json", ...(key ? { "x-api-key": key } : {}) },
     signal: AbortSignal.timeout(8000),

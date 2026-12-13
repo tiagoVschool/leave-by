@@ -50,3 +50,9 @@ test("another day: no live lookup at all", async () => {
   expect(body).toMatchObject({ mode: "planning", checkedLive: false });
   expect(mbta.fetchPredictions).not.toHaveBeenCalled();
 });
+
+test("an arrival time that already passed today says so", async () => {
+  const body = await (await get("line=orange&from=place-forhl&to=place-rugg&by=06:30&day=weekday")).json();
+  expect(body).toMatchObject({ mode: "planning", checkedLive: false, passed: true });
+  expect(mbta.fetchPredictions).not.toHaveBeenCalled();
+});

@@ -80,7 +80,7 @@ async function Trip({ searchParams }: { searchParams: Promise<SearchParams> }) {
     <>
       <TripForm line={line} stations={stations} from={from?.stationId ?? DEFAULT_PAIR[line][0]}
         to={to?.stationId ?? DEFAULT_PAIR[line][1]} by={by} day={day} />
-      {from && to && from.stationId !== to.stationId && byMin !== null ? (
+      {from && to && from.stationId !== to.stationId && byMin !== null && answer.status !== "out_of_range" ? (
         <LiveSection
           query={new URLSearchParams({ line, from: fromId, to: toId, by, day }).toString()}
           toName={to.name}

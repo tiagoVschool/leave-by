@@ -92,6 +92,7 @@ function leaving(t: TrainOut): string {
 }
 
 function planningNote(data: LiveResponse): string {
+  if (data.mode === "planning" && data.passed) return "That arrival time has already passed today.";
   if (data.mode !== "planning" || !data.checkedLive) return "Live train times show up here closer to your trip.";
   if (data.nextTrains.length > 0) return "Live predictions don't reach your arrival time yet.";
   const m = nowServiceMinute(new Date());

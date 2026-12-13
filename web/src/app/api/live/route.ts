@@ -17,7 +17,7 @@ export type LiveResponse =
   | { mode: "live"; alerts: AlertOut[]; catchTrip: TrainOut | null; safer: TrainOut | null; rideNote: string;
       nextTrains: { tripId: string; label: string }[] }
   | { mode: "planning"; alerts: AlertOut[]; checkedLive: boolean; nextTrains: { tripId: string; label: string }[];
-      error?: true };
+      passed?: true; error?: true };
 
 const json = (body: LiveResponse) => Response.json(body);
 
@@ -44,8 +44,11 @@ export async function GET(req: NextRequest) {
       .map(({ id, header, effect }) => ({ id, header, effect }));
 
     const arriveByS = serviceDayEpoch(now, byMin);
-    if (day !== dayTypeFor(now) || arriveByS <= nowS) {
+    if (day !== dayTypeFor(now)) {
       return json({ mode: "planning", alerts, checkedLive: false, nextTrains: [] });
+    }
+    if (arriveByS <= nowS) {
+      return json({ mode: "planning", alerts, checkedLive: false, nextTrains: [], passed: true });
     }
 
     const [atO, atD] = await Promise.all([fetchPredictions(from, routes), fetchPredictions(to, routes)]);

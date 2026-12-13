@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Turns MBTA subway history into 'be at the station by' answers"
 requires-python = ">=3.12"
 dependencies = [
-    "duckdb>=1.1",
+    "duckdb>=2.0",  # the version the pipeline is built and tested on
     "psycopg[binary]>=3.2",
     "holidays>=0.60",
     "python-dotenv>=1.0",
