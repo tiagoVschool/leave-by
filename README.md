@@ -117,7 +117,7 @@ npm run dev
 
 ## Stack
 
-Python, DuckDB, psycopg, pytest · Next.js 16 (App Router, Cache Components), TypeScript, Tailwind, Prisma 7 (read-only), Recharts, Vitest · Neon Postgres · Vercel · GitHub Actions.
+Python, DuckDB, psycopg, pytest · Next.js 16 (App Router, Cache Components), TypeScript, Tailwind, Prisma 7 (read-only), Recharts, Vitest · Neon Postgres · Vercel (with Web Analytics: anonymous visit counts, no cookies) · GitHub Actions.
 
 ## Data and attribution
 
