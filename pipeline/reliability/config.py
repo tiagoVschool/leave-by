@@ -21,9 +21,11 @@ NOT_RUNNING_GAP_S = 3600
 MIN_DAYS = 15
 
 # How much recent history drives the answer. Weekends get a longer window
-# because there are fewer of them.
+# because there are fewer of them, and weekend shutdowns remove more: in late
+# 2026 the Green Line ran no trains through the central subway on 10 of 23
+# Saturdays, too few left out of 180 days; a year leaves about 38.
 WEEKDAY_WINDOW_DAYS = 90
-WEEKEND_WINDOW_DAYS = 180
+WEEKEND_WINDOW_DAYS = 365
 
 # A ride longer than this, or negative, is bad data (some "added" trips reuse
 # one trip ID all day). The longest real ride on these lines is about an hour.

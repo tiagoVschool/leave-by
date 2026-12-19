@@ -16,11 +16,11 @@ The MBTA publishes one Parquet file per day recording when every subway train ac
 
 | | Full history (one-time backfill) | Every night |
 |---|---|---|
-| Daily files | 2,612 (Sept 2019 to today; empty days skipped) | 180 (last 180 days) |
-| Data downloaded | 3.24 GB | ~0.25 GB |
-| Train-at-station records read | **98,082,144** | ~7.3 million |
-| Records kept (Orange + Green, our 45 stations) | 36,699,838 | ~2.8 million |
-| Run time (laptop / GitHub Actions) | ~11 min (5 min with files cached) | ~1–2 min plus download |
+| Daily files | 2,612 (Sept 2019 to today; empty days skipped) | 365 (the last year) |
+| Data downloaded | 3.24 GB | ~0.5 GB |
+| Train-at-station records read | **98,082,144** | ~14.7 million |
+| Records kept (Orange + Green, our 45 stations) | 36,699,838 | ~5.9 million |
+| Run time (laptop / GitHub Actions) | ~11 min (5 min with files cached) | ~2–3 min plus download |
 
 The output is small on purpose. There are **2,940 rows**, one per station pair (about 1,000) and day type (weekday, Saturday, Sunday). Each row holds **minute-by-minute arrays** for every arrival time from 4:00 AM to 2:59 AM: usual and bad-day time to allow, and how many days the answer rests on. The website only looks answers up; it never crunches data on a page view.
 
@@ -39,7 +39,7 @@ For a station pair O → D, an arrival time T and one past day:
 2. **Need to be at O** = when that train was at O. At end-of-line stations, where trains wait with doors open, it's the minute before it left.
 3. **Time to allow** = T − need to be at O. That is riding plus the wait that train spacing forces on you.
 
-Across recent days (the last 90 for weekdays, 180 for weekends), "usually" is the median day and "be at O by" uses the **90th-percentile** day ("9 times out of 10"). DuckDB computes this for every minute of the day at once with an **ASOF join** ("for each T, the latest train at or before T"), one origin station at a time so memory stays around 2 GB even on months of data. See [`pipeline/reliability/answers.py`](pipeline/reliability/answers.py).
+Across recent days (the last 90 for weekdays, a year for weekends), "usually" is the median day and "be at O by" uses the **90th-percentile** day ("9 times out of 10"). DuckDB computes this for every minute of the day at once with an **ASOF join** ("for each T, the latest train at or before T"), one origin station at a time so memory stays under 4 GB even on a year of data. See [`pipeline/reliability/answers.py`](pipeline/reliability/answers.py).
 
 **Days the trains weren't running.** If no train got there within an hour of T (shuttle buses, service ended, a bypassed station), that day is left out of the estimate and counted separately. The page then says, for example, "Trains weren't running at this time on 2 of the last 61 weekdays." Ordinary bad delays, even 45 minutes, still count.
 
@@ -70,6 +70,7 @@ All of these were found on the real files, and each has a regression test:
 
 Other calls:
 - Green Line trips on the shared Copley–Lechmere stretch count trains of **any** branch, because riders take whichever comes first.
+- **Weekends use a year of history.** On 10 of 23 Saturdays between late June and mid-December 2026, no Green Line trains ran through Park Street, Copley or Northeastern (weekend track work). A 180-day window then held only 13 normal Saturdays, under the 15-day minimum, so most Green Line Saturday trips had no answer. A year holds about 38.
 - Live mode keeps a **3-minute** margin and always shows a safer train. MBTA predictions reach about **45–60 minutes** ahead, so live mode appears close to departure and the history-based answer covers everything else.
 - Live data follows the MBTA's [real-time display guidelines](https://www.mbta.com/developers/real-time-display-guidelines): minutes, "Arriving", "Boarding", canceled and skipped trips hidden, and suspensions and closures shown first. Informational alerts (severity under 3) are left out.
 - **Holidays aren't guessed.** The day picker defaults to the schedule the MBTA says it runs that day, from its published service calendar (the V3 API's `/services`). Lines differ: on MLK Day 2027 the Orange Line runs a Saturday schedule and the E branch a normal weekday one. When it differs from the calendar the page says so ("Christmas Day: Orange Line trains run a Sunday schedule."). The calendar is published a few months ahead; past that, or if the API doesn't answer, the plain calendar is used. See [`web/src/lib/schedule.ts`](web/src/lib/schedule.ts).
@@ -88,7 +89,7 @@ Other calls:
 cd pipeline
 python -m venv .venv && .venv/Scripts/pip install -e ".[dev]"   # .venv/bin/pip on macOS/Linux
 .venv/Scripts/python -m pytest -q                                 # 44 tests
-.venv/Scripts/python -m reliability nightly --dry-run             # downloads 180 days, prints sample answers
+.venv/Scripts/python -m reliability nightly --dry-run             # downloads 365 days, prints sample answers
 ```
 
 Put `DATABASE_URL=` (a direct, unpooled Postgres URL) in `pipeline/.env` to publish. Use `python -m reliability backfill` for the full history.

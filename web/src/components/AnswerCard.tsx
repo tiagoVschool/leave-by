@@ -1,5 +1,5 @@
 // Shows the history-based answer ("planning ahead" mode, design doc section 2).
-import type { Answer } from "@/lib/answer";
+import { type Answer, notEnoughDataText } from "@/lib/answer";
 import { type DayType, formatClock } from "@/lib/grid";
 
 const DAYS: Record<DayType, string> = { weekday: "weekdays", saturday: "Saturdays", sunday: "Sundays" };
@@ -28,8 +28,7 @@ export function AnswerCard({ answer, fromName, byMin, day }: { answer: Answer; f
       );
     }
     case "not_enough_data":
-      return <section className={box}>Not enough recent data for this time ({answer.daysRunning} {DAYS[day]} with trains).
-        Try another time or day.</section>;
+      return <section className={box}>{notEnoughDataText(answer.daysRunning, answer.daysNotRunning, day)}</section>;
     case "not_running":
       return <section className={box}>Trains usually aren&apos;t running at this time: on {answer.daysNotRunning} of the
         last {answer.daysRunning + answer.daysNotRunning} {DAYS[day]} there was no train within an hour.</section>;

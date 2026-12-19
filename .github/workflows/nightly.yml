@@ -1,5 +1,5 @@
-# Refreshes the answers every morning: downloads the last 180 days of MBTA files
-# (~300 MB, ~7 million records; Actions keeps no cache between runs) and recomputes.
+# Refreshes the answers every morning: downloads the last 365 days of MBTA files
+# (~0.5 GB, ~15 million records; Actions keeps no cache between runs) and recomputes.
 # 10:00 UTC is 5-6 AM in Boston, after LAMP publishes yesterday's file (~08:30 UTC).
 name: nightly
 on:

@@ -27,7 +27,8 @@ export default function HowItWorks() {
 
       <Section title="The 9-out-of-10 rule">
         &quot;Be there by&quot; uses the 90th-percentile day from recent history (the last 90 days for weekdays,
-        180 for weekends). &quot;Usually&quot; is the median day. At end-of-line stations, where trains wait with
+        a full year for weekends, which have fewer days and more planned shutdowns). &quot;Usually&quot; is the
+        median day. At end-of-line stations, where trains wait with
         the doors open, you only need to be there a minute before the train leaves.
       </Section>
 
@@ -45,7 +46,7 @@ export default function HowItWorks() {
       </Section>
 
       <Section title="Every night">
-        A scheduled job downloads the last 180 days of MBTA files (about 300 MB, roughly 7 million records),
+        A scheduled job downloads the last year of MBTA files (about 500 MB, roughly 15 million records),
         recomputes every answer for about 1,000 station pairs minute by minute, updates this month&apos;s trend,
         and swaps it all into the database in a single step.
       </Section>

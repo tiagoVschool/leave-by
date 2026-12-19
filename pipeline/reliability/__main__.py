@@ -3,7 +3,7 @@
     python -m reliability nightly   [--end YYYY-MM-DD] [--cache-dir DIR] [--dry-run]
     python -m reliability backfill  [--since YYYY-MM-DD] [--cache-dir DIR] [--keep-cache] [--dry-run]
 
-nightly:  last 180 days -> answers + this/last month's trend -> quality gate -> publish.
+nightly:  last 365 days -> answers + this/last month's trend -> quality gate -> publish.
 backfill: every month since 2019, one at a time (so memory stays small) -> full trend,
           then the nightly steps, then publish everything.
 --dry-run computes everything and prints a summary instead of publishing.
@@ -36,6 +36,7 @@ SAMPLE_TRIPS = [  # printed by --dry-run as a smell test
     ("orange", "place-forhl", "place-rugg", "weekday", 480),
     ("orange", "place-rugg", "place-dwnxg", "weekday", 540),
     ("green", "place-nuniv", "place-pktrm", "weekday", 540),
+    ("green", "place-pktrm", "place-nuniv", "saturday", 600),  # weekend shutdowns hit this one hardest
 ]
 
 
@@ -49,7 +50,7 @@ def _latest_complete_day(index: list[DayFile]) -> date:
 
 
 def _answers_for_window(con, index: list[DayFile], end: date, cache_dir: Path) -> tuple[LoadStats, date]:
-    """Load the last 180 days and compute answers + station activity."""
+    """Load the weekend window (the longest) and compute answers + station activity."""
     start = end - timedelta(days=WEEKEND_WINDOW_DAYS - 1)
     paths = download(select_days(index, start, end, _today()), cache_dir)
     stats = load_stops(con, paths)

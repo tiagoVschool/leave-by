@@ -87,9 +87,18 @@ def test_after_midnight_arrival(tmp_path):
     assert r["days_running"][1510 - GRID_START_MIN] == 1
 
 
+def test_weekend_window_is_a_year(tmp_path):
+    # Weekend shutdowns (no Green trains through the central subway on 10 of 23 Saturdays
+    # in late 2026) left too few normal weekend days in 180; a year holds about 38.
+    # 2026-05-30 (Sat) is 194 days before END: inside. 2025-12-06 (Sat) is 369 days: outside.
+    days = {d: sb_to_rugg(f"t{d}", d, "07:45", "07:55") for d in ("2026-05-30", "2025-12-06")}
+    sat = row(build(tmp_path, days), "orange", "place-sbmnl", "place-rugg", "saturday")
+    assert sat["days_running"][I_8AM] == 1
+
+
 def test_windows(tmp_path):
     # 2026-09-01 (Tue) is 100 days before END: outside the 90-day weekday window.
-    # 2026-08-29 (Sat) is 103 days before: inside the 180-day weekend window.
+    # 2026-08-29 (Sat) is 103 days before: inside the weekend window.
     days = {d: sb_to_rugg(f"t{d}", d, "07:45", "07:55") for d in ("2026-09-01", "2026-08-29")}
     con = build(tmp_path, days)
     wk = row(con, "orange", "place-sbmnl", "place-rugg", "weekday")

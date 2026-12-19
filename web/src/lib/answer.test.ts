@@ -1,5 +1,21 @@
 import { describe, expect, test } from "vitest";
-import { answerAt, checkPair, dataAsOf, type AnswerRow } from "./answer";
+import { answerAt, checkPair, dataAsOf, notEnoughDataText, type AnswerRow } from "./answer";
+
+describe("notEnoughDataText", () => {
+  test("says how many days trains didn't run, so it doesn't read like a loading error", () =>
+    expect(notEnoughDataText(13, 10, "saturday")).toBe(
+      "Trains didn't run here at this time on 10 of the last 23 Saturdays (for example, during weekend track work), " +
+      "so there aren't enough normal Saturdays for a reliable estimate. Try another time or day."));
+  test("weekdays don't mention weekends", () =>
+    expect(notEnoughDataText(12, 4, "weekday")).toBe(
+      "Trains didn't run here at this time on 4 of the last 16 weekdays (for example, during track work), " +
+      "so there aren't enough normal weekdays for a reliable estimate. Try another time or day."));
+  test("the total is days with trains plus days without", () =>
+    expect(notEnoughDataText(14, 1, "sunday")).toContain("on 1 of the last 15 Sundays"));
+  test("when every day had trains, there just isn't enough history yet", () =>
+    expect(notEnoughDataText(9, 0, "sunday")).toBe(
+      "There are only 9 Sundays of data for this time, too few for a reliable estimate. Try another time or day."));
+});
 
 const I_8AM = 480 - 240;
 

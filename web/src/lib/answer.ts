@@ -1,6 +1,6 @@
 // Turns one precomputed answers row into what the page shows. Pure functions,
 // no database: easy to test and to explain.
-import { GRID_LEN, GRID_START_MIN, MIN_DAYS } from "./grid";
+import { type DayType, GRID_LEN, GRID_START_MIN, MIN_DAYS } from "./grid";
 
 /** One row of the `answers` table (arrays have one entry per minute from 4:00 AM). */
 export type AnswerRow = {
@@ -36,6 +36,23 @@ export function answerAt(row: AnswerRow | null, arriveByMin: number): Answer {
   const usualMin = Math.ceil(row.allowP50S[i] / 60);
   const badMin = Math.ceil(row.allowP90S[i] / 60);
   return { status: "ok", beAtMin: arriveByMin - badMin, usualMin, badMin, daysRunning, daysNotRunning };
+}
+
+const DAY_PLURAL: Record<DayType, string> = { weekday: "weekdays", saturday: "Saturdays", sunday: "Sundays" };
+
+/**
+ * Why there's no estimate when too few days had trains. Days with no train are usually
+ * planned shutdowns (the Green Line ran no trains through the central subway on 10 of 23
+ * Saturdays in late 2026), so say that, rather than something that sounds like the site failed.
+ */
+export function notEnoughDataText(daysRunning: number, daysNotRunning: number, day: DayType): string {
+  const days = DAY_PLURAL[day];
+  if (daysNotRunning === 0) {
+    return `There are only ${daysRunning} ${days} of data for this time, too few for a reliable estimate. Try another time or day.`;
+  }
+  const work = day === "weekday" ? "track work" : "weekend track work";
+  return `Trains didn't run here at this time on ${daysNotRunning} of the last ${daysRunning + daysNotRunning} ${days} ` +
+    `(for example, during ${work}), so there aren't enough normal ${days} for a reliable estimate. Try another time or day.`;
 }
 
 /** Problems with the chosen stations themselves, checked before looking up an answer. */
